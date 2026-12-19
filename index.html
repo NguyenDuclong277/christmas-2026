@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D ASCII Christmas Tree</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="Mô hình 3D bằng ký tự ASCII"></canvas>
+
+    <!-- Hidden audio element backed by Last Christmas -->
+    <audio id="audioPlayer" src="assets/last-christmas.mp4" loop preload="metadata"></audio>
+    <input id="audioFileInput" type="file" accept="audio/*,video/mp4,video/webm" hidden />
+
+    <div id="greeting" class="greeting" aria-live="polite">
+      <span id="greetingText">Merry Christmas</span>
+    </div>
+
+    <div id="hint" class="hint">
+      Kéo để xoay · Cuộn để phóng to · Click hộp quà để mở lời chúc · <kbd>H</kbd> ẩn menu · <kbd>Space</kbd> dừng
+    </div>
+
+    <header id="topbar" class="topbar ui-chrome">
+      <div class="brand">
+        <span id="statusDot" class="dot"></span>
+        <span>Christmas Tree</span>
+        <span class="badge">HD ASCII</span>
+      </div>
+      <div class="top-actions">
+        <button id="btnReplay" class="icon-btn" title="Phát lại hiệu ứng dựng cây (R)">
+          ↺ <span>Dựng lại</span>
+        </button>
+        <button id="btnPause" class="icon-btn" title="Tạm dừng / Tiếp tục (Space)">
+          ⏸ <span>Tạm dừng</span>
+        </button>
+        <button id="btnMusic" class="icon-btn" title="Bật / Tắt nhạc Last Christmas">
+          ♪ <span>Nhạc</span>
+        </button>
+        <button id="btnRecord" class="icon-btn" title="Quay video dựng cây (.webm)">
+          <span class="rec-dot"></span> <span id="recordLabel">Quay video</span>
+        </button>
+        <button id="btnSnapshot" class="icon-btn" title="Lưu ảnh PNG">
+          ⤓ <span>Chụp ảnh</span>
+        </button>
+        <button id="btnPanel" class="icon-btn" title="Tùy chỉnh">
+          ⚙ <span>Tùy chỉnh</span>
+        </button>
+      </div>
+    </header>
+
+    <aside id="panel" class="panel ui-chrome collapsed">
+      <div class="panel-header">
+        <h2>Tùy chỉnh</h2>
+        <button id="btnClosePanel" class="close-btn" title="Đóng">×</button>
+      </div>
+
+      <div class="control-group">
+        <label>Mẫu mô hình 3D</label>
+        <div class="chip-row cols-3" id="modelChips">
+          <button class="chip active" data-model="tree">Cây thông</button>
+          <button class="chip" data-model="snowman">Người tuyết</button>
+          <button class="chip" data-model="heart">Trái tim</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Chủ đề màu</label>
+        <div class="chip-row" id="themeChips">
+          <button class="chip active" data-theme="classic">Cổ điển</button>
+          <button class="chip" data-theme="gold">Hoàng kim</button>
+          <button class="chip" data-theme="ice">Băng giá</button>
+          <button class="chip" data-theme="neon">Neon</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Bộ ký tự ASCII</label>
+        <div class="chip-row" id="charsetChips">
+          <button class="chip active" data-charset="classic">Classic</button>
+          <button class="chip" data-charset="blocks">Blocks</button>
+          <button class="chip" data-charset="dots">Minimal</button>
+          <button class="chip" data-charset="binary">0/1</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="densityRange">
+          Độ nét Pixel <span id="densityVal">Siêu thực</span>
+        </label>
+        <input id="densityRange" type="range" min="1" max="4" step="1" value="3" />
+      </div>
+
+      <div class="control-group">
+        <label for="speedRange">
+          Tốc độ xoay <span id="speedVal">1.0×</span>
+        </label>
+        <input id="speedRange" type="range" min="0" max="2.5" step="0.1" value="1.0" />
+      </div>
+
+      <div class="control-group">
+        <label for="glowRange">
+          Độ phát sáng <span id="glowVal">65%</span>
+        </label>
+        <input id="glowRange" type="range" min="0" max="100" step="5" value="65" />
+      </div>
+
+      <div class="control-group">
+        <label for="volumeRange">
+          Âm lượng nhạc <span id="volumeVal">75%</span>
+        </label>
+        <input id="volumeRange" type="range" min="0" max="100" step="5" value="75" />
+      </div>
+
+      <div class="control-group toggles">
+        <label class="toggle">
+          <input id="toggleAudioReact" type="checkbox" checked />
+          <span>Nháy theo nhịp nhạc (Visualizer)</span>
+        </label>
+        <label class="toggle">
+          <input id="toggleSnow" type="checkbox" checked />
+          <span>Tuyết rơi &amp; sao nền</span>
+        </label>
+        <label class="toggle">
+          <input id="toggleTwinkle" type="checkbox" checked />
+          <span>Đèn nhấp nháy</span>
+        </label>
+        <label class="toggle">
+          <input id="toggleGreeting" type="checkbox" checked />
+          <span>Lời chúc Giáng sinh</span>
+        </label>
+      </div>
+
+      <div class="control-group">
+        <label>Bài hát đang dùng <span id="trackName">Last Christmas</span></label>
+        <button id="btnChooseAudio" class="btn-secondary">Chọn file nhạc khác (.mp3 / .mp4)</button>
+      </div>
+
+      <div class="control-group">
+        <label for="greetingInput">Nội dung lời chúc</label>
+        <input id="greetingInput" type="text" maxlength="48" value="Merry Christmas" placeholder="Nhập lời chúc..." />
+      </div>
+
+      <div class="panel-footer">
+        <button id="btnShare" class="btn-primary">Sao chép link chia sẻ</button>
+        <button id="btnResetView" class="btn-secondary">Đặt lại góc nhìn</button>
+      </div>
+    </aside>
+
+    <!-- Secret gift message modal -->
+    <div id="giftModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+      <div class="modal-card">
+        <button id="btnCloseModal" class="modal-close" title="Đóng">×</button>
+        <div class="modal-icon" id="giftIcon">🎁</div>
+        <h3 id="giftTitle">Hộp quà #1</h3>
+        <p id="giftMessage" class="modal-msg"></p>
+        <div class="modal-edit">
+          <label for="giftEditInput">Tùy chỉnh lời nhắn bí mật cho hộp quà này:</label>
+          <textarea id="giftEditInput" rows="2" maxlength="180" placeholder="Viết lời chúc riêng..."></textarea>
+          <button id="btnSaveGiftMsg" class="btn-primary">Lưu lời nhắn</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
